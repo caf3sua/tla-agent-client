@@ -13,6 +13,15 @@ public class AllowedTimeWindow
 
 public class DeviceControls
 {
+    [JsonPropertyName("monitoring_enabled")]
+    public bool MonitoringEnabled { get; set; } = true;
+
+    [JsonPropertyName("web_history_enabled")]
+    public bool WebHistoryEnabled { get; set; } = true;
+
+    [JsonPropertyName("time_limit_enabled")]
+    public bool TimeLimitEnabled { get; set; } = true;
+
     [JsonPropertyName("force_lock_screen")]
     public bool ForceLockScreen { get; set; }
 
@@ -74,6 +83,7 @@ public class AgentConfig
     public FamilySecuritySync FamilySecurity { get; set; } = new();
 
     // Local offline override buffer when offline
+    public bool? PendingOfflineMonitoringEnabled { get; set; }
     public int PendingOfflineBonusMinutes { get; set; }
     public string? PendingOfflineBonusDate { get; set; }
     public bool PendingOfflineUnlockForce { get; set; }
@@ -147,6 +157,9 @@ public class AgentHeartbeatApiRequest
     [JsonPropertyName("idle_seconds_today")]
     public int IdleSecondsToday { get; set; }
 
+    [JsonPropertyName("is_monitoring_active")]
+    public bool IsMonitoringActive { get; set; } = true;
+
     [JsonPropertyName("is_screen_locked")]
     public bool IsScreenLocked { get; set; }
 
@@ -191,6 +204,9 @@ public class AgentLocalOverrideApiRequest
 {
     [JsonPropertyName("date")]
     public string Date { get; set; } = string.Empty;
+
+    [JsonPropertyName("set_monitoring_enabled")]
+    public bool? SetMonitoringEnabled { get; set; }
 
     [JsonPropertyName("unlock_force_lock")]
     public bool UnlockForceLock { get; set; }

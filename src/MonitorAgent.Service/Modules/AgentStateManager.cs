@@ -107,6 +107,7 @@ public class AgentStateManager
     {
         lock (_stateLock)
         {
+            _config.PendingOfflineMonitoringEnabled = null;
             _config.PendingOfflineBonusMinutes = 0;
             _config.PendingOfflineBonusDate = null;
             _config.PendingOfflineUnlockForce = false;
@@ -135,34 +136,48 @@ public class AgentStateManager
     public void TickOneSecond()
     {
         bool shouldLock;
+        bool isInactive = false;
         lock (_stateLock)
         {
             if (!_config.IsPaired)
                 return;
 
-            DateTime localNow = GetDeviceLocalNow(_config.TimePolicy);
-            string todayStr = localNow.ToString("yyyy-MM-dd");
-            var (todayActive, _, _) = _store.GetUsage(todayStr);
-
-            var eval = EvaluateLockAndRemaining(_config, localNow, todayActive);
-            shouldLock = eval.ShouldLock;
-
-            bool hasActiveSession = SessionLauncher.HasInteractiveUserSession(out _);
-            bool uiAlive = (DateTime.UtcNow - _lastUiPingUtc).TotalSeconds <= 10;
-            int idleSec = uiAlive ? _latestUserIdleSeconds : 0;
-
-            if (hasActiveSession && !shouldLock)
+            if (!_config.Controls.MonitoringEnabled)
             {
-                // Exclude idle > 5 minutes (300s)
-                if (idleSec < 300)
+                isInactive = true;
+                shouldLock = false;
+            }
+            else
+            {
+                DateTime localNow = GetDeviceLocalNow(_config.TimePolicy);
+                string todayStr = localNow.ToString("yyyy-MM-dd");
+                var (todayActive, _, _) = _store.GetUsage(todayStr);
+
+                var eval = EvaluateLockAndRemaining(_config, localNow, todayActive);
+                shouldLock = eval.ShouldLock;
+
+                bool hasActiveSession = SessionLauncher.HasInteractiveUserSession(out _);
+                bool uiAlive = (DateTime.UtcNow - _lastUiPingUtc).TotalSeconds <= 10;
+                int idleSec = uiAlive ? _latestUserIdleSeconds : 0;
+
+                if (hasActiveSession && !shouldLock)
                 {
-                    _store.AddUsageTick(todayStr, addActiveSec: 1, addIdleSec: 0);
-                }
-                else
-                {
-                    _store.AddUsageTick(todayStr, addActiveSec: 0, addIdleSec: 1);
+                    // Exclude idle > 5 minutes (300s)
+                    if (idleSec < 300)
+                    {
+                        _store.AddUsageTick(todayStr, addActiveSec: 1, addIdleSec: 0);
+                    }
+                    else
+                    {
+                        _store.AddUsageTick(todayStr, addActiveSec: 0, addIdleSec: 1);
+                    }
                 }
             }
+        }
+
+        if (isInactive)
+        {
+            _installerGuard.ResumeAllOnInactive();
         }
 
         UpdateTaskManagerPolicy(shouldLock);
@@ -175,7 +190,8 @@ public class AgentStateManager
         {
             cfg = _config;
         }
-        _firewall.ApplyNetworkState(cfg.IsPaired && cfg.Controls.NetworkBlocked, cfg.ServerUrl);
+        bool shouldBlockNet = cfg.IsPaired && cfg.Controls.MonitoringEnabled && cfg.Controls.NetworkBlocked;
+        _firewall.ApplyNetworkState(shouldBlockNet, cfg.ServerUrl);
     }
 
     // ---------------- PIN Verification & Brute-Force Guard ----------------
@@ -226,6 +242,18 @@ public class AgentStateManager
         lock (_stateLock)
         {
             string todayStr = GetDeviceLocalNow(_config.TimePolicy).ToString("yyyy-MM-dd");
+
+            if (req.SetMonitoringEnabled.HasValue && req.SetMonitoringEnabled.Value != _config.Controls.MonitoringEnabled)
+            {
+                _config.Controls.MonitoringEnabled = req.SetMonitoringEnabled.Value;
+                _config.PendingOfflineMonitoringEnabled = req.SetMonitoringEnabled.Value;
+                if (!req.SetMonitoringEnabled.Value)
+                {
+                    _config.Controls.ForceLockScreen = false;
+                    _config.Controls.NetworkBlocked = false;
+                }
+                notes.Add(req.SetMonitoringEnabled.Value ? "Bật lại giám sát (Active)" : "Tạm dừng giám sát (Inactive)");
+            }
 
             if (req.UnlockForceLock && _config.Controls.ForceLockScreen)
             {
@@ -284,6 +312,9 @@ public class AgentStateManager
             return new UiStateSnapshot
             {
                 IsPaired = _config.IsPaired,
+                IsMonitoringEnabled = _config.Controls.MonitoringEnabled,
+                IsWebHistoryEnabled = _config.Controls.WebHistoryEnabled,
+                IsTimeLimitEnabled = _config.Controls.TimeLimitEnabled,
                 ServerUrl = _config.ServerUrl,
                 DeviceName = _config.DeviceName,
                 FamilyName = _config.FamilyName,
@@ -297,16 +328,16 @@ public class AgentStateManager
                 TodayActiveSeconds = todayActive,
                 MtdActiveSeconds = mtdActive,
                 EffectiveDailyLimitMinutes = eval.EffectiveLimitMinutes,
-                IsNetworkBlocked = _firewall.IsBlocked || _config.Controls.NetworkBlocked,
+                IsNetworkBlocked = _config.Controls.MonitoringEnabled && (_firewall.IsBlocked || _config.Controls.NetworkBlocked),
                 SoftwareInstallPolicy = _config.Controls.SoftwareInstallPolicy,
                 TempAllowInstallUntilUtc = _tempAllowInstallUntilUtc,
                 PinLockoutRemainingSeconds = GetPinLockoutRemainingUnlocked(),
-                PendingInstaller = _installerGuard.GetActivePrompt(),
+                PendingInstaller = _config.Controls.MonitoringEnabled ? _installerGuard.GetActivePrompt() : null,
             };
         }
     }
 
-    public (string DateStr, int ActiveSec, int IdleSec, bool IsLocked, string? LockReason, string? CurrentUser) GetHeartbeatTelemetry()
+    public (string DateStr, int ActiveSec, int IdleSec, bool IsMonitoringActive, bool IsLocked, string? LockReason, string? CurrentUser) GetHeartbeatTelemetry()
     {
         lock (_stateLock)
         {
@@ -314,7 +345,7 @@ public class AgentStateManager
             string todayStr = localNow.ToString("yyyy-MM-dd");
             var (todayActive, todayIdle, _) = _store.GetUsage(todayStr);
             var eval = EvaluateLockAndRemaining(_config, localNow, todayActive);
-            return (todayStr, todayActive, todayIdle, eval.ShouldLock, eval.LockReason, _currentUsername);
+            return (todayStr, todayActive, todayIdle, _config.Controls.MonitoringEnabled, eval.ShouldLock, eval.LockReason, _currentUsername);
         }
     }
 
@@ -333,7 +364,7 @@ public class AgentStateManager
     private static (bool ShouldLock, string? LockReason, bool ShowWarning, int RemainingSeconds, int EffectiveLimitMinutes)
         EvaluateLockAndRemaining(AgentConfig cfg, DateTime localNow, int todayActiveSeconds)
     {
-        if (!cfg.IsPaired)
+        if (!cfg.IsPaired || !cfg.Controls.MonitoringEnabled)
             return (false, null, false, 0, 120);
 
         var tp = cfg.TimePolicy;
@@ -355,6 +386,12 @@ public class AgentStateManager
         if (cfg.Controls.ForceLockScreen)
         {
             return (true, "Phụ huynh đang tạm khóa máy tính từ xa", false, remainingSec, effectiveLimitMin);
+        }
+
+        // When time_limit_enabled is OFF, computer can be used freely without daily limit or schedule window restrictions
+        if (!cfg.Controls.TimeLimitEnabled)
+        {
+            return (false, null, false, 0, effectiveLimitMin);
         }
 
         if (!IsInsideAllowedWindows(tp.AllowedWindows, localNow))

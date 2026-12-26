@@ -49,11 +49,13 @@ public class AgentWorker : BackgroundService
 
             try
             {
-                // 1. Every 1s: Count active time & scan newly launched installer processes
+                // 1. Every 1s: Count active time & scan newly launched installer processes (ONLY when MonitoringEnabled)
                 _state.TickOneSecond();
 
                 var cfg = _state.GetConfigSnapshot();
-                if (cfg.IsPaired)
+                bool isMonitoringActive = cfg.IsPaired && cfg.Controls.MonitoringEnabled;
+
+                if (isMonitoringActive)
                 {
                     _state.InstallerGuard.ScanRunningProcessesForInstallers(
                         cfg.Controls.SoftwareInstallPolicy,
@@ -61,7 +63,7 @@ public class AgentWorker : BackgroundService
                         () => _ = Task.Run(() => _syncClient.FlushPendingLogsAsync(CancellationToken.None)));
                 }
 
-                // 2. Every 4s: Smart Heartbeat Delta Sync + Ensure Stealth UI is alive in user session
+                // 2. Every 4s: Smart Heartbeat Delta Sync (always stays connected to receive Active/Inactive commands)
                 if (tick % 4 == 0)
                 {
                     SessionLauncher.EnsureUiRunningInActiveSession();
@@ -69,20 +71,20 @@ public class AgentWorker : BackgroundService
                     _ = _syncClient.SendHeartbeatAsync(forceSync: false, ct: stoppingToken);
                 }
 
-                // 3. Every 25s: Collect Browser Web History + DNS Incognito Cache
-                if (tick % 25 == 0 && cfg.IsPaired)
+                // 3. Every 25s: Collect Browser Web History + DNS Incognito Cache (ONLY when MonitoringEnabled && WebHistoryEnabled)
+                if (tick % 25 == 0 && isMonitoringActive && cfg.Controls.WebHistoryEnabled)
                 {
                     _ = Task.Run(() => _webCollector.CollectAll(cfg.ServerUrl), stoppingToken);
                 }
 
                 // 4. Every 35s: Upload batched Web & Software logs
-                if (tick % 35 == 0 && cfg.IsPaired)
+                if (tick % 35 == 0 && isMonitoringActive)
                 {
                     _ = _syncClient.FlushPendingLogsAsync(stoppingToken);
                 }
 
-                // 5. Every 45s: Scan Registry Uninstall keys for newly installed/uninstalled software
-                if (tick % 45 == 0 && cfg.IsPaired)
+                // 5. Every 45s: Scan Registry Uninstall keys for newly installed/uninstalled software (ONLY when MonitoringEnabled)
+                if (tick % 45 == 0 && isMonitoringActive)
                 {
                     _ = Task.Run(() => _state.InstallerGuard.ScanInstalledSoftwareChanges(), stoppingToken);
                 }

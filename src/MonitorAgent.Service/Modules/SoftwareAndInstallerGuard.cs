@@ -72,6 +72,26 @@ public class SoftwareAndInstallerGuard
         }
     }
 
+    public void ResumeAllOnInactive()
+    {
+        lock (_guardLock)
+        {
+            if (_suspendedInstallers.Count == 0)
+                return;
+
+            foreach (var item in _suspendedInstallers.Values.ToList())
+            {
+                try
+                {
+                    using var proc = Process.GetProcessById(item.ProcessId);
+                    NtResumeProcess(proc.Handle);
+                }
+                catch { }
+            }
+            _suspendedInstallers.Clear();
+        }
+    }
+
     public void ScanRunningProcessesForInstallers(string policy, DateTime? tempAllowUntilUtc, Action requestImmediateLogFlush)
     {
         bool tempAllowed = tempAllowUntilUtc.HasValue && tempAllowUntilUtc.Value > DateTime.UtcNow;

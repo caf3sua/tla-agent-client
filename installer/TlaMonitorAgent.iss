@@ -1,6 +1,6 @@
 ; Inno Setup 6 Script for TLA Parent Guard Windows Agent (TlaAgentSetup.exe)
 #define MyAppName "TLA Parent Guard Agent"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.1.0"
 #define MyAppPublisher "TLA Family Guard"
 #define MyServiceName "TlaMonitorService"
 #define PublishDir "..\publish\win-x64"
@@ -16,7 +16,7 @@ PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\dist
-OutputBaseFilename=TlaAgentSetup
+OutputBaseFilename=TlaAgentSetup_v1.1.0
 Compression=lzma2/fast
 SolidCompression=yes
 WizardStyle=modern
@@ -41,8 +41,9 @@ Filename: "sc.exe"; Parameters: "description {#MyServiceName} ""Background paren
 Filename: "sc.exe"; Parameters: "failure {#MyServiceName} reset= 60 actions= restart/5000/restart/5000/restart/5000"; Flags: runhidden
 Filename: "sc.exe"; Parameters: "start {#MyServiceName}"; Flags: runhidden; StatusMsg: "Starting TLA Monitor Service..."
 
-; Launch Pairing Wizard right after installation completes
-Filename: "{app}\MonitorAgent.UI.exe"; Parameters: "--pair"; Description: "Mo cua so Ghep noi May tinh (Pairing Code)"; Flags: nowait postinstall skipifsilent runasoriginaluser
+; Launch Pairing Wizard on fresh install, or Stealth UI automatically on upgrade
+Filename: "{app}\MonitorAgent.UI.exe"; Parameters: "--pair"; Description: "Mo cua so Ghep noi May tinh (Pairing Code)"; Flags: nowait postinstall skipifsilent runasoriginaluser; Check: not IsAlreadyPaired
+Filename: "{app}\MonitorAgent.UI.exe"; Parameters: "--stealth"; Flags: nowait skipifsilent runasoriginaluser; Check: IsAlreadyPaired
 
 [UninstallRun]
 Filename: "sc.exe"; Parameters: "stop {#MyServiceName}"; Flags: runhidden; RunOnceId: "StopTlaSvc"
@@ -50,6 +51,11 @@ Filename: "sc.exe"; Parameters: "delete {#MyServiceName}"; Flags: runhidden; Run
 Filename: "taskkill.exe"; Parameters: "/F /IM MonitorAgent.UI.exe"; Flags: runhidden; RunOnceId: "KillTlaUi"
 
 [Code]
+function IsAlreadyPaired(): Boolean;
+begin
+  Result := FileExists(ExpandConstant('{commonappdata}\TlaMonitorAgent\vault\agent_config.dat'));
+end;
+
 // Stop existing service & UI cleanly before upgrading files
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var

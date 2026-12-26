@@ -63,7 +63,10 @@ public class ServerSyncClient
         try
         {
             // 1. Flush any pending offline parent PIN overrides first so Server accepts local changes
-            if (cfg.PendingOfflineUnlockForce || cfg.PendingOfflineUnblockNetwork || cfg.PendingOfflineBonusMinutes > 0)
+            if (cfg.PendingOfflineMonitoringEnabled.HasValue ||
+                cfg.PendingOfflineUnlockForce ||
+                cfg.PendingOfflineUnblockNetwork ||
+                cfg.PendingOfflineBonusMinutes > 0)
             {
                 await TryFlushOfflineOverridesAsync(cfg, ct);
                 cfg = _state.GetConfigSnapshot();
@@ -77,6 +80,7 @@ public class ServerSyncClient
                 Date = tel.DateStr,
                 ActiveSecondsToday = tel.ActiveSec,
                 IdleSecondsToday = tel.IdleSec,
+                IsMonitoringActive = tel.IsMonitoringActive,
                 IsScreenLocked = tel.IsLocked,
                 LockReason = tel.LockReason,
                 IsNetworkBlocked = _state.Firewall.IsBlocked,
@@ -114,6 +118,7 @@ public class ServerSyncClient
         var payload = new AgentLocalOverrideApiRequest
         {
             Date = tel.DateStr,
+            SetMonitoringEnabled = cfg.PendingOfflineMonitoringEnabled,
             UnlockForceLock = cfg.PendingOfflineUnlockForce,
             UnblockNetwork = cfg.PendingOfflineUnblockNetwork,
             AddBonusMinutes = bonusToSend,

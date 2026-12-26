@@ -6,7 +6,7 @@ namespace MonitorAgent.Shared;
 public static class AgentPaths
 {
     public const string PipeName = "TlaMonitorAgentIpc";
-    public const string AgentVersion = "1.0.0";
+    public const string AgentVersion = "1.1.0";
 
     public static string DataRoot
     {

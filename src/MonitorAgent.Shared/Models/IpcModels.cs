@@ -11,6 +11,9 @@ public class PendingInstallerPrompt
 public class UiStateSnapshot
 {
     public bool IsPaired { get; set; }
+    public bool IsMonitoringEnabled { get; set; } = true;
+    public bool IsWebHistoryEnabled { get; set; } = true;
+    public bool IsTimeLimitEnabled { get; set; } = true;
     public string ServerUrl { get; set; } = string.Empty;
     public string DeviceName { get; set; } = string.Empty;
     public string FamilyName { get; set; } = string.Empty;
@@ -51,6 +54,7 @@ public class IpcRequest
     public string? Context { get; set; }
 
     // Sent with LOCAL_OVERRIDE
+    public bool? SetMonitoringEnabled { get; set; }
     public bool UnlockForceLock { get; set; }
     public bool UnblockNetwork { get; set; }
     public int AddBonusMinutes { get; set; }

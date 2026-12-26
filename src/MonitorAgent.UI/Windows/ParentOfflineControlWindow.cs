@@ -25,6 +25,7 @@ public class ParentOfflineControlWindow : Window
     private readonly TextBlock _autoCloseLabel;
 
     private readonly StackPanel _controlStepPanel;
+    private readonly System.Windows.Controls.CheckBox _monitoringActiveCheck;
     private readonly System.Windows.Controls.CheckBox _unlockScreenCheck;
     private readonly System.Windows.Controls.CheckBox _unblockNetworkCheck;
     private readonly System.Windows.Controls.CheckBox _tempAllowInstallCheck;
@@ -136,6 +137,16 @@ public class ParentOfflineControlWindow : Window
             Foreground = UiFormatHelper.BrushFromHex("#64748B"),
             Margin = new Thickness(0, 0, 0, 16),
         });
+
+        _monitoringActiveCheck = new System.Windows.Controls.CheckBox
+        {
+            Content = "Bật chế độ Giám sát (Bỏ tích để chuyển sang Inactive hoàn toàn)",
+            IsChecked = currentState.IsMonitoringEnabled,
+            FontWeight = FontWeights.SemiBold,
+            FontSize = 13.5,
+            Margin = new Thickness(0, 0, 0, 10),
+        };
+        _controlStepPanel.Children.Add(_monitoringActiveCheck);
 
         _unlockScreenCheck = new System.Windows.Controls.CheckBox
         {
@@ -278,6 +289,7 @@ public class ParentOfflineControlWindow : Window
         {
             Command = "LOCAL_OVERRIDE",
             Pin = _verifiedPin,
+            SetMonitoringEnabled = _monitoringActiveCheck.IsChecked == true,
             UnlockForceLock = _unlockScreenCheck.IsChecked == true,
             UnblockNetwork = _unblockNetworkCheck.IsChecked == true,
             TempAllowInstall15Min = _tempAllowInstallCheck.IsChecked == true,
