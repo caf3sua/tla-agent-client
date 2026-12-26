@@ -1,0 +1,14 @@
+# .NET / Build outputs
+bin/
+obj/
+dist/
+publish/
+.vs/
+*.user
+*.suo
+*.db
+*.sqlite
+*.sqlite3
+
+# Local tools
+.tools/
