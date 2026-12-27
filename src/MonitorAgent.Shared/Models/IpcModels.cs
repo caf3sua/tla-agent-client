@@ -24,6 +24,10 @@ public class UiStateSnapshot
 
     public bool ShowWarningToast { get; set; }
     public int RemainingSeconds { get; set; }
+    public string TimeMode { get; set; } = "schedule";
+    public bool VoiceWarningEnabled { get; set; } = true;
+    public int SessionLimitMinutes { get; set; } = 60;
+    public string? SessionId { get; set; }
 
     public int TodayActiveSeconds { get; set; }
     public int MtdActiveSeconds { get; set; }

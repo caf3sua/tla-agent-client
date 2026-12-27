@@ -3,6 +3,9 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using MonitorAgent.Shared.Ipc;
+using MonitorAgent.Shared.Models;
+using Orientation = System.Windows.Controls.Orientation;
 
 namespace MonitorAgent.UI.Windows;
 
@@ -190,6 +193,56 @@ public class FullScreenLockWindow : Window
         statsGrid.Children.Add(todayCard);
         statsGrid.Children.Add(mtdCard);
         stack.Children.Add(statsGrid);
+
+        // Two Power Action Buttons: Sleep & Shutdown (no unlock button exposed!)
+        var powerRow = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+            Margin = new Thickness(0, 0, 0, 20),
+        };
+
+        var sleepBtn = new System.Windows.Controls.Button
+        {
+            Content = "🌙  Ngủ máy (Sleep)",
+            Padding = new Thickness(22, 11, 22, 11),
+            FontSize = 14,
+            FontWeight = FontWeights.SemiBold,
+            Background = UiFormatHelper.BrushFromHex("#334155"),
+            Foreground = Brushes.White,
+            BorderThickness = new Thickness(0),
+            Cursor = System.Windows.Input.Cursors.Hand,
+            Margin = new Thickness(0, 0, 12, 0),
+        };
+        sleepBtn.Click += async (_, _) =>
+        {
+            sleepBtn.IsEnabled = false;
+            await IpcClient.SendAsync(new IpcRequest { Command = "SLEEP_PC" }, timeoutMs: 3000);
+            await Task.Delay(1500);
+            sleepBtn.IsEnabled = true;
+        };
+
+        var shutdownBtn = new System.Windows.Controls.Button
+        {
+            Content = "⏻  Tắt máy (Shutdown)",
+            Padding = new Thickness(22, 11, 22, 11),
+            FontSize = 14,
+            FontWeight = FontWeights.SemiBold,
+            Background = UiFormatHelper.BrushFromHex("#DC2626"),
+            Foreground = Brushes.White,
+            BorderThickness = new Thickness(0),
+            Cursor = System.Windows.Input.Cursors.Hand,
+        };
+        shutdownBtn.Click += async (_, _) =>
+        {
+            shutdownBtn.IsEnabled = false;
+            shutdownBtn.Content = "Đang tắt máy...";
+            await IpcClient.SendAsync(new IpcRequest { Command = "SHUTDOWN_PC" }, timeoutMs: 3000);
+        };
+
+        powerRow.Children.Add(sleepBtn);
+        powerRow.Children.Add(shutdownBtn);
+        stack.Children.Add(powerRow);
 
         _deviceClockText = new TextBlock
         {

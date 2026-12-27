@@ -34,6 +34,9 @@ public class DeviceControls
 
 public class TimePolicy
 {
+    [JsonPropertyName("mode")]
+    public string Mode { get; set; } = "schedule";
+
     [JsonPropertyName("daily_limit_minutes")]
     public int DailyLimitMinutes { get; set; } = 120;
 
@@ -45,6 +48,18 @@ public class TimePolicy
 
     [JsonPropertyName("warning_minutes_before")]
     public int WarningMinutesBefore { get; set; } = 5;
+
+    [JsonPropertyName("voice_warning_enabled")]
+    public bool VoiceWarningEnabled { get; set; } = true;
+
+    [JsonPropertyName("session_limit_minutes")]
+    public int SessionLimitMinutes { get; set; } = 60;
+
+    [JsonPropertyName("session_started_at")]
+    public DateTime? SessionStartedAt { get; set; }
+
+    [JsonPropertyName("session_id")]
+    public string? SessionId { get; set; }
 
     [JsonPropertyName("bonus_minutes_date")]
     public string? BonusMinutesDate { get; set; }
@@ -213,6 +228,9 @@ public class AgentLocalOverrideApiRequest
 
     [JsonPropertyName("unblock_network")]
     public bool UnblockNetwork { get; set; }
+
+    [JsonPropertyName("start_session_minutes")]
+    public int? StartSessionMinutes { get; set; }
 
     [JsonPropertyName("add_bonus_minutes")]
     public int AddBonusMinutes { get; set; }

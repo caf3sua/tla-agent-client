@@ -325,6 +325,10 @@ public class AgentStateManager
                 LockReason = eval.LockReason,
                 ShowWarningToast = eval.ShowWarning,
                 RemainingSeconds = eval.RemainingSeconds,
+                TimeMode = _config.TimePolicy.Mode ?? "schedule",
+                VoiceWarningEnabled = _config.TimePolicy.VoiceWarningEnabled,
+                SessionLimitMinutes = _config.TimePolicy.SessionLimitMinutes,
+                SessionId = _config.TimePolicy.SessionId,
                 TodayActiveSeconds = todayActive,
                 MtdActiveSeconds = mtdActive,
                 EffectiveDailyLimitMinutes = eval.EffectiveLimitMinutes,
@@ -392,6 +396,30 @@ public class AgentStateManager
         if (!cfg.Controls.TimeLimitEnabled)
         {
             return (false, null, false, 0, effectiveLimitMin);
+        }
+
+        // Per-Session Mode (e.g., 30p, 45p, 60p granted per session)
+        if (string.Equals(tp.Mode, "session", StringComparison.OrdinalIgnoreCase))
+        {
+            int sessLimitMin = Math.Max(1, tp.SessionLimitMinutes);
+            int sessLimitSec = sessLimitMin * 60;
+
+            if (!tp.SessionStartedAt.HasValue)
+            {
+                return (true, "Chưa có phiên sử dụng được cấp — hãy xin phép bố mẹ mở phiên mới", false, 0, sessLimitMin);
+            }
+
+            double elapsedSec = Math.Max(0, (DateTime.UtcNow - tp.SessionStartedAt.Value.ToUniversalTime()).TotalSeconds);
+            int sessRemainingSec = Math.Max(0, sessLimitSec - (int)Math.Floor(elapsedSec));
+
+            if (sessRemainingSec <= 0)
+            {
+                return (true, $"Phiên sử dụng ({sessLimitMin} phút) đã hết giờ", false, 0, sessLimitMin);
+            }
+
+            int sessWarnThresholdSec = Math.Max(1, tp.WarningMinutesBefore) * 60;
+            bool sessShowWarn = sessRemainingSec > 0 && sessRemainingSec <= sessWarnThresholdSec;
+            return (false, null, sessShowWarn, sessRemainingSec, sessLimitMin);
         }
 
         if (!IsInsideAllowedWindows(tp.AllowedWindows, localNow))

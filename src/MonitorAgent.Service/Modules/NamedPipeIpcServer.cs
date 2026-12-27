@@ -206,6 +206,40 @@ public class NamedPipeIpcServer
                     Error = uninstValid ? null : "Mã PIN Phụ huynh không đúng! Không thể gỡ cài đặt.",
                 };
 
+            case "SHUTDOWN_PC":
+                try
+                {
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                    {
+                        FileName = "shutdown.exe",
+                        Arguments = "/s /t 0",
+                        CreateNoWindow = true,
+                        UseShellExecute = false,
+                    });
+                    return new IpcResponse { Ok = true };
+                }
+                catch (Exception ex)
+                {
+                    return new IpcResponse { Ok = false, Error = ex.Message };
+                }
+
+            case "SLEEP_PC":
+                try
+                {
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                    {
+                        FileName = "rundll32.exe",
+                        Arguments = "powrprof.dll,SetSuspendState 0,1,0",
+                        CreateNoWindow = true,
+                        UseShellExecute = false,
+                    });
+                    return new IpcResponse { Ok = true };
+                }
+                catch (Exception ex)
+                {
+                    return new IpcResponse { Ok = false, Error = ex.Message };
+                }
+
             default:
                 return new IpcResponse { Ok = false, Error = $"Lệnh IPC không hỗ trợ: {req.Command}" };
         }

@@ -6,7 +6,7 @@ namespace MonitorAgent.Shared;
 public static class AgentPaths
 {
     public const string PipeName = "TlaMonitorAgentIpc";
-    public const string AgentVersion = "1.1.0";
+    public const string AgentVersion = "1.2.0";
 
     public static string DataRoot
     {
@@ -21,12 +21,14 @@ public static class AgentPaths
     public static string ConfigFilePath => Path.Combine(VaultDir, "agent_config.dat");
     public static string SqliteDbPath => Path.Combine(DataRoot, "agent_cache.db");
     public static string TempCopyDir => Path.Combine(DataRoot, "tmp");
+    public static string TtsCacheDir => Path.Combine(DataRoot, "tts_cache");
 
     public static void EnsureSecureDirectories()
     {
         Directory.CreateDirectory(DataRoot);
         Directory.CreateDirectory(VaultDir);
         Directory.CreateDirectory(TempCopyDir);
+        Directory.CreateDirectory(TtsCacheDir);
 
         try
         {

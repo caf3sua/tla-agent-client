@@ -24,6 +24,8 @@ public partial class App : System.Windows.Application
     private UiStateSnapshot? _latestState;
     private bool _pollingInProgress;
     private bool _forcePairArg;
+    private readonly HashSet<string> _spokenAlerts = new();
+    private string _currentAlertScopeKey = string.Empty;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -123,10 +125,11 @@ public partial class App : System.Windows.Application
             {
                 CloseLockScreens();
 
-                // 3. 5-Minute Countdown Toast
+                // 3. 5-Minute / 1-Minute Countdown Toast + Vietnamese Voice Warning
                 if (st.ShowWarningToast)
                 {
                     EnsureWarningToastVisible(st.RemainingSeconds);
+                    MaybeTriggerVoiceWarning(st);
                 }
                 else
                 {
@@ -180,6 +183,33 @@ public partial class App : System.Windows.Application
         {
             _warningToast.Close();
             _warningToast = null;
+        }
+    }
+
+    private void MaybeTriggerVoiceWarning(UiStateSnapshot st)
+    {
+        if (!st.VoiceWarningEnabled)
+            return;
+
+        // Scope alert deduplication by session_id (in session mode) or today's date (in schedule mode)
+        string scopeKey = st.TimeMode == "session" && !string.IsNullOrEmpty(st.SessionId)
+            ? $"sess:{st.SessionId}"
+            : $"day:{DateTime.Now:yyyy-MM-dd}";
+
+        if (scopeKey != _currentAlertScopeKey)
+        {
+            _currentAlertScopeKey = scopeKey;
+            _spokenAlerts.Clear();
+        }
+
+        // Trigger at <= 5 minutes (290–305s window or any time entering <= 5m) and at <= 1 minute (<= 60s)
+        if (st.RemainingSeconds <= 300 && st.RemainingSeconds > 60 && _spokenAlerts.Add("5m"))
+        {
+            _ = VoiceAlertHelper.SpeakMinutesRemainingAsync(5);
+        }
+        else if (st.RemainingSeconds <= 60 && st.RemainingSeconds > 0 && _spokenAlerts.Add("1m"))
+        {
+            _ = VoiceAlertHelper.SpeakMinutesRemainingAsync(1);
         }
     }
 
