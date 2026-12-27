@@ -10,8 +10,8 @@ public class WarningToastWindow : Window
 
     public WarningToastWindow()
     {
-        Width = 340;
-        Height = 96;
+        Width = 380;
+        SizeToContent = SizeToContent.Height;
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true;
         Background = Brushes.Transparent;
@@ -27,8 +27,8 @@ public class WarningToastWindow : Window
             Background = UiFormatHelper.BrushFromHex("#1E293B"),
             BorderBrush = UiFormatHelper.BrushFromHex("#F59E0B"),
             BorderThickness = new Thickness(2),
-            Padding = new Thickness(16, 12, 16, 12),
-            Margin = new Thickness(6),
+            Padding = new Thickness(18, 14, 18, 16),
+            Margin = new Thickness(8),
         };
 
         var stack = new StackPanel();
@@ -38,36 +38,41 @@ public class WarningToastWindow : Window
             FontSize = 14,
             FontWeight = FontWeights.Bold,
             Foreground = UiFormatHelper.BrushFromHex("#FBBF24"),
+            TextWrapping = TextWrapping.Wrap,
         });
 
         _countdownText = new TextBlock
         {
             Text = "Thời gian còn lại: 05:00",
-            FontSize = 16,
+            FontSize = 18,
             FontWeight = FontWeights.ExtraBold,
             Foreground = Brushes.White,
-            Margin = new Thickness(0, 4, 0, 2),
+            Margin = new Thickness(0, 6, 0, 6),
         };
         stack.Children.Add(_countdownText);
 
         stack.Children.Add(new TextBlock
         {
             Text = "Hãy lưu lại bài học hoặc công việc đang làm nhé.",
-            FontSize = 11.5,
+            FontSize = 12.5,
             Foreground = UiFormatHelper.BrushFromHex("#CBD5E1"),
+            TextWrapping = TextWrapping.Wrap,
+            LineHeight = 18,
         });
 
         card.Child = stack;
         Content = card;
 
         Loaded += (_, _) => PositionBottomRight();
+        SizeChanged += (_, _) => PositionBottomRight();
     }
 
     private void PositionBottomRight()
     {
         var workArea = SystemParameters.WorkArea;
+        double h = ActualHeight > 0 ? ActualHeight : 130;
         Left = workArea.Right - Width - 16;
-        Top = workArea.Bottom - Height - 16;
+        Top = workArea.Bottom - h - 16;
     }
 
     public void UpdateCountdown(int remainingSeconds)

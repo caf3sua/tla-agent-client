@@ -1,6 +1,6 @@
 ; Inno Setup 6 Script for TLA Parent Guard Windows Agent (TlaAgentSetup.exe)
 #define MyAppName "TLA Parent Guard Agent"
-#define MyAppVersion "1.2.0"
+#define MyAppVersion "1.3.0"
 #define MyAppPublisher "TLA Family Guard"
 #define MyServiceName "TlaMonitorService"
 #define PublishDir "..\publish\win-x64"
@@ -16,7 +16,7 @@ PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\dist
-OutputBaseFilename=TlaAgentSetup_v1.2.0
+OutputBaseFilename=TlaAgentSetup_v1.3.0
 Compression=lzma2/fast
 SolidCompression=yes
 WizardStyle=modern

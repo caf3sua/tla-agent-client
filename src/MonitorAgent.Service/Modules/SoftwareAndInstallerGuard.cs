@@ -118,7 +118,9 @@ public class SoftwareAndInstallerGuard
                     continue;
 
                 string procName = proc.ProcessName;
-                if (procName.StartsWith("MonitorAgent", StringComparison.OrdinalIgnoreCase))
+                if (procName.StartsWith("MonitorAgent", StringComparison.OrdinalIgnoreCase) ||
+                    procName.Equals("ISCC", StringComparison.OrdinalIgnoreCase) ||
+                    procName.Equals("Compil32", StringComparison.OrdinalIgnoreCase))
                     continue;
 
                 string exePath = TryGetMainModuleFileName(proc);
